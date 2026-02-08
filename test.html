@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leap Scholar - Bridging the Motivation Valley</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        .pulse-animation {
+            animation: pulse 2s ease-in-out infinite;
+        }
+        .progress-bar {
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // ============================================================
+        // 🎥 CONFIGURATION - ADD YOUR DEMO VIDEO
+        // ============================================================
+        // TO ADD YOUR YOUTUBE VIDEO:
+        // 1. Get your YouTube video ID from the URL
+        //    Example: https://www.youtube.com/watch?v=abc123xyz456
+        //    Video ID = abc123xyz456
+        // 
+        // 2. Find line in DemoVideoScreen: const YOUTUBE_VIDEO_ID = 'YOUR_VIDEO_ID'
+        // 3. Replace 'YOUR_VIDEO_ID' with your actual video ID
+        //    Example: const YOUTUBE_VIDEO_ID = 'dQw4w9WgXcQ'
+        //
+        // 4. Save the file and refresh your browser
+        // 
+        // Notes:
+        // - The demo video appears BEFORE the sprint quiz starts
+        // - Users can skip it and go directly to the quiz
+        // - It's for understanding/learning purposes only
+        // ============================================================
+
+        // Configuration with your Gemini API key
+        const GEMINI_API_KEY = 'AIzaSyBVmkEg3vqFYUHH0tkowFNMhDBxyoZLKm8';
+        const API_TIMEOUT = 30000; // 30 seconds timeout
+
+        // Realistic IELTS Diagnostic Questions based on actual exam patterns
+        const DIAGNOSTIC_QUESTIONS = [
+            {
+                id: 1,
+                skill: "Reading Comprehension",
+                difficulty: "medium",
+                question: "The advent of artificial intelligence has fundamentally altered the landscape of modern employment. While automation has displaced certain routine tasks, it has simultaneously created unprecedented opportunities in fields such as data science and machine learning. Experts suggest that adaptability will be the most crucial skill for the 21st-century workforce.\n\nWhat is the main idea of this passage?",
+                options: [
+                    "Artificial intelligence will eliminate all jobs",
+                    "AI has both displaced jobs and created new opportunities",
+                    "Data science is the only viable career option",
+                    "Routine tasks are more important than new skills"
+                ],
+                correctAnswer: 1,
+                bandLevel: 6.5,
+                explanation: "The passage presents a balanced view, acknowledging both job displacement and new opportunities created by AI."
+            },
+            {
+                id: 2,
+                skill: "Grammar & Structure",
+                difficulty: "hard",
+                question: "Select the grammatically correct sentence:",
+                options: [
+                    "If I would have known about the meeting, I would have attended it.",
+                    "If I had known about the meeting, I would have attended it.",
+                    "If I have known about the meeting, I would attend it.",
+                    "If I knew about the meeting, I would have attended it."
+                ],
+                correctAnswer: 1,
+                bandLevel: 7.0,
+                explanation: "This uses the correct third conditional structure (past perfect + would have + past participle) for hypothetical past situations."
+            },
+            {
+                id: 3,
+                skill: "Academic Vocabulary",
+                difficulty: "medium",
+                question: "The research findings were ___________, providing clear evidence to support the hypothesis without any ambiguity.\n\nWhich word best completes the sentence?",
+                options: [
+                    "ambiguous",
+                    "inconclusive",
+                    "definitive",
+                    "preliminary"
+                ],
+                correctAnswer: 2,
+                bandLevel: 6.5,
+                explanation: "'Definitive' means conclusive and authoritative, which matches the context of clear, unambiguous evidence."
+            },
+            {
+                id: 4,
+                skill: "Logical Reasoning",
+                difficulty: "medium",
+                question: "Recent studies indicate that regular physical exercise not only improves cardiovascular health but also enhances cognitive function. Participants who engaged in moderate exercise for 30 minutes daily showed improved memory retention and problem-solving abilities.\n\nWhich conclusion can be logically drawn?",
+                options: [
+                    "Exercise is only beneficial for physical health",
+                    "30 minutes of daily exercise has both physical and mental benefits",
+                    "Memory retention is unrelated to physical activity",
+                    "Cognitive function decreases with exercise"
+                ],
+                correctAnswer: 1,
+                bandLevel: 6.5,
+                explanation: "The passage explicitly states benefits in both cardiovascular health and cognitive function."
+            },
+            {
+                id: 5,
+                skill: "Inference & Context",
+                difficulty: "hard",
+                question: "The university's revised admission policy mandates that all international applicants demonstrate English proficiency through standardized tests. Acceptable scores include IELTS 6.5 or higher, TOEFL iBT 90 or higher, or equivalent qualifications.\n\nWhat can be inferred about students scoring IELTS 6.0?",
+                options: [
+                    "They automatically qualify for admission",
+                    "They do not meet the English proficiency requirement",
+                    "They can substitute with TOEFL scores",
+                    "The policy doesn't apply to them"
+                ],
+                correctAnswer: 1,
+                bandLevel: 7.5,
+                explanation: "Since the policy requires 6.5 or higher, a 6.0 score falls below the threshold and doesn't meet requirements."
+            },
+            {
+                id: 6,
+                skill: "Sentence Coherence",
+                difficulty: "easy",
+                question: "Choose the most coherent sentence:",
+                options: [
+                    "Despite of the challenges, we completed the project successfully.",
+                    "Despite the challenges, we completed the project successfully.",
+                    "Despite for the challenges, we completed the project successfully.",
+                    "Despite from the challenges, we completed the project successfully."
+                ],
+                correctAnswer: 1,
+                bandLevel: 6.0,
+                explanation: "'Despite' is followed directly by a noun phrase, not by 'of', 'for', or 'from'."
+            },
+            {
+                id: 7,
+                skill: "Paraphrasing Recognition",
+                difficulty: "hard",
+                question: "Original: 'Climate change poses an existential threat to coastal communities worldwide.'\n\nWhich option best paraphrases this statement?",
+                options: [
+                    "Weather changes threaten some beach towns.",
+                    "Global warming presents a fundamental danger to seaside populations globally.",
+                    "Climate affects coastal areas around the world.",
+                    "Communities near water face challenges from nature."
+                ],
+                correctAnswer: 1,
+                bandLevel: 7.5,
+                explanation: "This maintains the gravity ('existential' → 'fundamental danger') and scope ('worldwide' → 'globally') of the original."
+            },
+            {
+                id: 8,
+                skill: "Critical Analysis",
+                difficulty: "hard",
+                question: "An article claims: 'Statistics show that 70% of successful entrepreneurs dropped out of college.' What is the logical flaw in using this to argue against higher education?",
+                options: [
+                    "The statistic might be accurate",
+                    "It ignores the total number of dropouts who didn't succeed versus those who graduated and succeeded",
+                    "Entrepreneurs don't need education",
+                    "70% is not a majority"
+                ],
+                correctAnswer: 1,
+                bandLevel: 8.0,
+                explanation: "This is survivor bias - it only looks at successful dropouts, not the success rate comparison between dropouts and graduates."
+            }
+        ];
+
+        // Tier-specific sprint content based on problem statement
+        const TIER_SPRINT_CONTENT = {
+            elite: [
+                {
+                    title: "Mastery Sprint: Idiomatic Precision",
+                    objective: "Master subtle distinctions in advanced idiomatic expressions for Band 8.0+ Writing",
+                    warmup: "Elite candidates lose points on seemingly 'correct' writing due to unnatural phrasing. Let's refine your idiom selection.",
+                    exercise: {
+                        type: "Advanced Writing",
+                        content: "You need to express: 'The government should address the issue immediately before it becomes worse.'\n\nWhich phrasing demonstrates Band 8.0+ sophistication?",
+                        task: "Select the most natural, academically appropriate expression"
+                    },
+                    question: "Which option shows the highest level of English proficiency?",
+                    options: [
+                        "The government should tackle this issue before it gets out of hand",
+                        "The government must nip this problem in the bud before it escalates",
+                        "The government should address this matter expeditiously to prevent deterioration",
+                        "The government needs to deal with this thing quickly"
+                    ],
+                    correctAnswer: 0,
+                    explanation: "While option B uses an idiom, 'tackle' + 'gets out of hand' is the most natural combination for IELTS academic context. Option C is overly formal and stiff.",
+                    proTip: "At Band 8.0+, naturalness trumps formality. Examiners look for sophisticated yet conversational academic English.",
+                    nextStep: "Practice distinguishing between 'academic formal' and 'artificially formal' writing"
+                },
+                {
+                    title: "Mastery Sprint: Complex Sentence Structures",
+                    objective: "Use subordinate clauses effectively to demonstrate Band 8.0+ grammar range",
+                    warmup: "Band 8.0+ requires varied complex structures. Overusing simple 'although/because' shows limited range.",
+                    exercise: {
+                        type: "Grammar Range",
+                        content: "Combine these ideas with maximum sophistication:\n1. Urban populations are growing\n2. This creates housing shortages\n3. Governments must act",
+                        task: "Select the most grammatically complex yet clear option"
+                    },
+                    question: "Which sentence demonstrates the highest grammatical range?",
+                    options: [
+                        "Urban populations are growing, creating housing shortages, so governments must act.",
+                        "As urban populations continue to grow, precipitating acute housing shortages, governmental intervention becomes imperative.",
+                        "With urban populations growing and housing shortages increasing, governments must take action.",
+                        "The growth of urban populations, which creates housing shortages, requires governments to act."
+                    ],
+                    correctAnswer: 1,
+                    explanation: "Option B uses: present continuous, present participle, noun clause, and formal register—showing maximum range without losing clarity.",
+                    proTip: "Vary your subordination: use participles, relative clauses, and noun clauses, not just 'although' and 'because'.",
+                    nextStep: "Master reduced relative clauses and participial phrases for concision"
+                }
+            ],
+            rising: [
+                {
+                    title: "Gap-Closing Sprint: Task Achievement Strategy",
+                    objective: "Learn to fully address Writing Task 2 prompts (the #1 reason Rising Stars lose points)",
+                    warmup: "Most Band 6.5 essays are well-written but don't fully answer the question. Let's fix that.",
+                    exercise: {
+                        type: "Test Strategy",
+                        content: "Prompt: 'Some people believe technology has made our lives more complex. Others say it has simplified daily tasks. Discuss both views and give your opinion.'\n\nA student writes two paragraphs about benefits of technology and one about their opinion favoring technology.",
+                        task: "Identify the Task Achievement error"
+                    },
+                    question: "Why would this essay likely score only Band 6.5 for Task Achievement?",
+                    options: [
+                        "The grammar is too simple",
+                        "It discusses only benefits, not the 'more complex' view adequately",
+                        "The opinion is not clear enough",
+                        "It's too short"
+                    ],
+                    correctAnswer: 1,
+                    explanation: "The prompt requires discussing BOTH views equally. Dedicating 2 paragraphs to benefits and minimal coverage to complexity fails 'discuss both views.'",
+                    proTip: "For 'discuss both views' questions: allocate equal space to each view before your opinion. This single change can boost you from 6.5 to 7.5.",
+                    nextStep: "Practice identifying exact task requirements by underlining key instruction words"
+                },
+                {
+                    title: "Gap-Closing Sprint: Lexical Resource Upgrade",
+                    objective: "Replace Band 6 vocabulary with Band 7+ alternatives to boost your Lexical Resource score",
+                    warmup: "You know English well, but Band 7+ requires less common lexis. Let's upgrade your vocabulary precision.",
+                    exercise: {
+                        type: "Vocabulary Precision",
+                        content: "Sentence: 'Social media has a big effect on young people's mental health.'\n\nThis is Band 6 vocabulary. Which replacement elevates it to Band 7+?",
+                        task: "Choose the most academically sophisticated alternative"
+                    },
+                    question: "Select the Band 7+ version:",
+                    options: [
+                        "Social media has a large impact on young people's mental health.",
+                        "Social media exerts a profound influence on adolescent psychological wellbeing.",
+                        "Social media has a huge effect on teenagers' mental health.",
+                        "Social media affects young people's mental health significantly."
+                    ],
+                    correctAnswer: 1,
+                    explanation: "'Exerts influence' (less common verb-noun collocation), 'profound' (precise adjective), 'adolescent' (academic term), 'psychological wellbeing' (formal phrase) = Band 7+ lexis.",
+                    proTip: "Memorize less common collocations like 'exert influence,' 'pose a threat,' 'hold the view.' These instantly signal Band 7+ to examiners.",
+                    nextStep: "Build a personal list of Band 7+ alternatives for your most-used Band 6 words"
+                }
+            ],
+            foundation: [
+                {
+                    title: "Confidence Builder: Present Perfect Mastery",
+                    objective: "Master present perfect tense—a fundamental structure that appears in every IELTS exam",
+                    warmup: "Don't worry about complex grammar yet. Let's make sure your foundation is rock-solid first.",
+                    exercise: {
+                        type: "Core Grammar",
+                        content: "Situation: You started learning English 3 years ago. You still learn English now.\n\nWhich sentence is correct?",
+                        task: "Choose the grammatically correct option"
+                    },
+                    question: "Select the correct sentence:",
+                    options: [
+                        "I learn English for 3 years.",
+                        "I am learning English for 3 years.",
+                        "I have learned English for 3 years.",
+                        "I learned English for 3 years."
+                    ],
+                    correctAnswer: 2,
+                    explanation: "Present perfect (have learned) is used for actions that started in the past and continue to the present.",
+                    proTip: "If you can say 'since' or 'for,' use present perfect. This simple rule will help you avoid mistakes.",
+                    nextStep: "Practice with 'for' (duration) vs 'since' (starting point)"
+                },
+                {
+                    title: "Confidence Builder: Academic Word Families",
+                    objective: "Learn how to use common academic words in different forms (noun, verb, adjective)",
+                    warmup: "Academic IELTS uses word families. Knowing 'analyze' also means knowing 'analysis' and 'analytical.'",
+                    exercise: {
+                        type: "Vocabulary Building",
+                        content: "Word family: ANALYZE\n- Verb: analyze\n- Noun: analysis\n- Adjective: analytical\n\nComplete: 'The research team conducted a thorough _______ of the data.'",
+                        task: "Choose the correct form"
+                    },
+                    question: "Which word correctly completes the sentence?",
+                    options: [
+                        "analyze",
+                        "analysis",
+                        "analytical",
+                        "analyzer"
+                    ],
+                    correctAnswer: 1,
+                    explanation: "After 'a thorough,' we need a noun. 'Analysis' is the noun form of 'analyze.'",
+                    proTip: "Learn words in families, not isolation. This multiplies your vocabulary instantly.",
+                    nextStep: "Practice noun forms of: develop, describe, conclude, investigate"
+                }
+            ]
+        };
+
+        // ProfileScreen - defined outside to prevent remounting
+        const ProfileScreen = ({ userProfile, setUserProfile, setScreen }) => (
+            <div className="min-h-screen flex items-center justify-center p-4">
+                <div className="max-w-3xl w-full bg-white rounded-3xl shadow-2xl p-8 fade-in">
+                    <div className="mb-8">
+                        <h2 className="text-3xl font-bold text-gray-800 mb-2">Build Your Personalized Roadmap</h2>
+                        <p className="text-gray-600">Help us understand your goals and constraints (60 seconds)</p>
+                    </div>
+
+                    <div className="space-y-6">
+                        <div>
+                            <label className="block text-sm font-bold text-gray-700 mb-2">
+                                Target IELTS Band Score *
+                            </label>
+                            <select
+                                className="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none text-lg"
+                                value={userProfile.targetScore}
+                                onChange={(e) => setUserProfile({...userProfile, targetScore: e.target.value})}
+                            >
+                                <option value="">Select your goal</option>
+                                <option value="6.0">6.0 — General admission requirement</option>
+                                <option value="6.5">6.5 — Competitive programs</option>
+                                <option value="7.0">7.0 — Top-tier universities</option>
+                                <option value="7.5">7.5 — Highly competitive institutions</option>
+                                <option value="8.0">8.0 — Elite universities (Ivy League/Oxbridge)</option>
+                                <option value="8.5">8.5+ — Maximum possible score</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-bold text-gray-700 mb-2">
+                                Dream University/Program *
+                            </label>
+                            <input
+                                type="text"
+                                placeholder="e.g., Stanford MS in CS, Oxford PPE, MIT Engineering"
+                                className="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none text-lg"
+                                value={userProfile.university}
+                                onChange={(e) => setUserProfile({...userProfile, university: e.target.value})}
+                            />
+                            <p className="text-xs text-gray-500 mt-1">This helps us understand your motivation</p>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-bold text-gray-700 mb-2">
+                                Realistic Daily Study Time *
+                            </label>
+                            <div className="grid grid-cols-2 gap-3">
+                                {[
+                                    { value: '15-30 min', label: '15-30 min', sub: 'Busy professional' },
+                                    { value: '30-60 min', label: '30-60 min', sub: 'Moderate schedule' },
+                                    { value: '60-90 min', label: '1-1.5 hours', sub: 'Dedicated prep' },
+                                    { value: '90+ min', label: '90+ min', sub: 'Intensive prep' }
+                                ].map(option => (
+                                    <button
+                                        key={option.value}
+                                        onClick={() => setUserProfile({...userProfile, availableTime: option.value})}
+                                        className={`p-4 border-2 rounded-xl text-left transition-all ${
+                                            userProfile.availableTime === option.value
+                                                ? 'border-blue-500 bg-blue-50'
+                                                : 'border-gray-200 hover:border-gray-300'
+                                        }`}
+                                    >
+                                        <div className="font-bold text-gray-800">{option.label}</div>
+                                        <div className="text-xs text-gray-600">{option.sub}</div>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-bold text-gray-700 mb-2">
+                                Best Study Window (for notifications) *
+                            </label>
+                            <div className="grid grid-cols-2 gap-3">
+                                {[
+                                    { value: 'morning', label: '6-9 AM', icon: '🌅' },
+                                    { value: 'lunch', label: '12-2 PM', icon: '☀️' },
+                                    { value: 'evening', label: '6-9 PM', icon: '🌆' },
+                                    { value: 'night', label: '9-11 PM', icon: '🌙' }
+                                ].map(option => (
+                                    <button
+                                        key={option.value}
+                                        onClick={() => setUserProfile({...userProfile, studyWindow: option.value})}
+                                        className={`p-4 border-2 rounded-xl text-left transition-all ${
+                                            userProfile.studyWindow === option.value
+                                                ? 'border-blue-500 bg-blue-50'
+                                                : 'border-gray-200 hover:border-gray-300'
+                                        }`}
+                                    >
+                                        <span className="text-2xl mr-2">{option.icon}</span>
+                                        <span className="font-semibold text-gray-800">{option.label}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-bold text-gray-700 mb-2">
+                                Current Confidence Level in English (1-5)
+                            </label>
+                            <div className="flex items-center gap-4">
+                                <span className="text-sm text-gray-600 w-20">Low (1)</span>
+                                <input
+                                    type="range"
+                                    min="1"
+                                    max="5"
+                                    value={userProfile.confidence}
+                                    onChange={(e) => setUserProfile({...userProfile, confidence: e.target.value})}
+                                    className="flex-1 h-3 rounded-lg"
+                                />
+                                <span className="text-sm text-gray-600 w-20 text-right">High (5)</span>
+                                <div className="w-16 text-center">
+                                    <span className="text-3xl font-bold text-blue-600">{userProfile.confidence}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-bold text-gray-700 mb-2">
+                                Primary Motivation *
+                            </label>
+                            <select
+                                className="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none text-lg"
+                                value={userProfile.motivation}
+                                onChange={(e) => setUserProfile({...userProfile, motivation: e.target.value})}
+                            >
+                                <option value="">What drives you?</option>
+                                <option value="career">Career advancement & better opportunities</option>
+                                <option value="education">Study at dream university</option>
+                                <option value="immigration">Immigration & settling abroad</option>
+                                <option value="personal">Personal growth & achievement</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-bold text-gray-700 mb-2">
+                                Exam Date (Optional)
+                            </label>
+                            <input
+                                type="date"
+                                className="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none text-lg"
+                                value={userProfile.examDate}
+                                onChange={(e) => setUserProfile({...userProfile, examDate: e.target.value})}
+                            />
+                        </div>
+                    </div>
+
+                    <button
+                        onClick={() => setScreen('diagnostic')}
+                        disabled={!userProfile.targetScore || !userProfile.university || !userProfile.availableTime || !userProfile.studyWindow || !userProfile.motivation}
+                        className="mt-8 w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-5 rounded-xl font-bold text-xl hover:shadow-2xl transform hover:scale-[1.02] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                    >
+                        Continue to Diagnostic Assessment →
+                    </button>
+                </div>
+            </div>
+        );
+
+        function LeapScholarApp() {
+            const [screen, setScreen] = useState('welcome');
+            const [apiKeyConfigured, setApiKeyConfigured] = useState(true);
+            const [tempApiKey, setTempApiKey] = useState('');
+            const [userProfile, setUserProfile] = useState({
+                targetScore: '',
+                university: '',
+                availableTime: '',
+                studyWindow: '',
+                confidence: 3,
+                examDate: '',
+                motivation: ''
+            });
+            const [diagnosticProgress, setDiagnosticProgress] = useState(0);
+            const [diagnosticAnswers, setDiagnosticAnswers] = useState([]);
+            const [userTier, setUserTier] = useState(null);
+            const [diagnosticScore, setDiagnosticScore] = useState(null);
+            const [aiAnalysis, setAiAnalysis] = useState(null);
+            const [currentDay, setCurrentDay] = useState(1);
+            const [streak, setStreak] = useState(0);
+            const [sprintContent, setSprintContent] = useState(null);
+            const [sprintQuestions, setSprintQuestions] = useState([]);
+            const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+            const [sprintResults, setSprintResults] = useState([]);
+            const [sprintAnswer, setSprintAnswer] = useState(null);
+            const [sprintFeedback, setSprintFeedback] = useState(null);
+            const [isLoading, setIsLoading] = useState(false);
+            const [loadingMessage, setLoadingMessage] = useState('');
+            const [timeLeft, setTimeLeft] = useState(900); // 15 minutes
+            const [timerActive, setTimerActive] = useState(false);
+            const [completedSprints, setCompletedSprints] = useState([]);
+            const [showMilestone, setShowMilestone] = useState(false);
+
+            // Timer countdown
+            useEffect(() => {
+                let interval;
+                if (timerActive && timeLeft > 0) {
+                    interval = setInterval(() => {
+                        setTimeLeft(prev => prev - 1);
+                    }, 1000);
+                }
+                return () => clearInterval(interval);
+            }, [timerActive, timeLeft]);
+
+            const formatTime = (seconds) => {
+                const mins = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                return `${mins}:${secs.toString().padStart(2, '0')}`;
+            };
+
+            // Call Gemini AI for intelligent analysis
+            const callGeminiAI = async (prompt, retryCount = 0) => {
+                const MAX_RETRIES = 2;
+                const RETRY_DELAY = 1000; // 1 second
+                
+                try {
+                    // Add timeout wrapper
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT);
+                    
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${GEMINI_API_KEY}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        signal: controller.signal,
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            generationConfig: {
+                                temperature: 0.7,
+                                maxOutputTokens: 2048,
+                            }
+                        })
+                    });
+                    
+                    clearTimeout(timeoutId);
+
+                    if (!response.ok) {
+                        const errorData = await response.json().catch(() => ({}));
+                        console.error('Gemini API Error:', response.status, errorData);
+                        
+                        // Retry on specific error codes
+                        if ((response.status === 429 || response.status === 503) && retryCount < MAX_RETRIES) {
+                            console.log(`Retrying... (${retryCount + 1}/${MAX_RETRIES})`);
+                            await new Promise(resolve => setTimeout(resolve, RETRY_DELAY * (retryCount + 1)));
+                            return callGeminiAI(prompt, retryCount + 1);
+                        }
+                        
+                        throw new Error(`API Error (${response.status}): ${errorData.error?.message || 'Unknown error'}`);
+                    }
+
+                    const data = await response.json();
+                    
+                    // Validate response structure
+                    if (!data.candidates || !data.candidates[0] || !data.candidates[0].content || !data.candidates[0].content.parts) {
+                        console.error('Invalid response structure:', data);
+                        throw new Error('Invalid API response structure: missing required fields');
+                    }
+                    
+                    const textContent = data.candidates[0].content.parts[0].text;
+                    if (!textContent) {
+                        throw new Error('No text content in API response');
+                    }
+                    
+                    return textContent;
+                } catch (error) {
+                    console.error('AI Call Error:', error.message);
+                    throw error;
+                }
+            };
+            
+            // Enhanced JSON parsing helper
+            const parseJsonResponse = (responseText) => {
+                // Remove common markdown formatting
+                let cleanText = responseText
+                    .replace(/^```(?:json)?\s*/gm, '')
+                    .replace(/\s*```$/gm, '')
+                    .trim();
+                
+                // Try multiple parsing strategies
+                const strategies = [
+                    // Strategy 1: Direct JSON parse
+                    () => JSON.parse(cleanText),
+                    
+                    // Strategy 2: Extract JSON from code blocks
+                    () => {
+                        const match = responseText.match(/```(?:json)?\s*([\s\S]*?)```/);
+                        if (match) return JSON.parse(match[1].trim());
+                        throw new Error('No code block found');
+                    },
+                    
+                    // Strategy 3: Find first { and last }
+                    () => {
+                        const jsonStart = responseText.indexOf('{');
+                        const jsonEnd = responseText.lastIndexOf('}');
+                        if (jsonStart === -1 || jsonEnd === -1) throw new Error('No braces found');
+                        const jsonStr = responseText.substring(jsonStart, jsonEnd + 1);
+                        return JSON.parse(jsonStr);
+                    },
+                    
+                    // Strategy 4: Try with cleaned text
+                    () => JSON.parse(cleanText)
+                ];
+                
+                let lastError;
+                for (const strategy of strategies) {
+                    try {
+                        return strategy();
+                    } catch (e) {
+                        lastError = e;
+                    }
+                }
+                
+                throw new Error(`JSON parsing failed: ${lastError.message}. Response preview: ${responseText.substring(0, 100)}...`);
+            };
+
+            // Analyze diagnostic results
+            const analyzeDiagnostic = async () => {
+                setIsLoading(true);
+                setLoadingMessage('AI is analyzing your performance pattern...');
+
+                const correctCount = diagnosticAnswers.filter(a => a.correct).length;
+                const totalQuestions = DIAGNOSTIC_QUESTIONS.length;
+                const accuracy = (correctCount / totalQuestions) * 100;
+
+                // Calculate band score
+                let estimatedBand;
+                if (accuracy >= 87.5) estimatedBand = 8.5;
+                else if (accuracy >= 75) estimatedBand = 7.5;
+                else if (accuracy >= 62.5) estimatedBand = 7.0;
+                else if (accuracy >= 50) estimatedBand = 6.5;
+                else if (accuracy >= 37.5) estimatedBand = 6.0;
+                else estimatedBand = 5.5;
+
+                // Analyze weak areas
+                const weakSkills = diagnosticAnswers
+                    .filter(a => !a.correct)
+                    .map(a => DIAGNOSTIC_QUESTIONS[a.index].skill);
+
+                const uniqueWeakSkills = [...new Set(weakSkills)];
+
+                const prompt = `You are an IELTS expert psychologist. Analyze this diagnostic performance and provide tier-based motivation:
+
+**Student Profile:**
+- Target Score: ${userProfile.targetScore}
+- Dream University: ${userProfile.university}
+- Estimated Current Band: ${estimatedBand}
+- Accuracy: ${accuracy.toFixed(1)}%
+- Weak Areas: ${uniqueWeakSkills.join(', ') || 'None major'}
+- Available Time: ${userProfile.availableTime}
+- Self-Confidence: ${userProfile.confidence}/5
+- Primary Motivation: ${userProfile.motivation}
+
+**Performance Breakdown:**
+${diagnosticAnswers.map((a, i) => {
+    const q = DIAGNOSTIC_QUESTIONS[a.index];
+    return `Q${i+1} [${q.skill}, ${q.difficulty}]: ${a.correct ? '✓ Correct' : '✗ Incorrect'}`;
+}).join('\n')}
+
+**Task:** Return ONLY a JSON object with no markdown formatting, no code blocks, no explanation. Start with { and end with }:
+{
+    "tier": "elite|rising|foundation",
+    "tierJustification": "One clear sentence on why this tier",
+    "psychologicalProfile": "One sentence on their motivational archetype (e.g., 'Self-Driven Foundation Builder' or 'Precision-Seeking Elite')",
+    "strengths": ["strength 1", "strength 2"],
+    "criticalGaps": ["gap 1", "gap 2"],
+    "motivationalMessage": "2-3 sentence personalized encouragement aligned with their tier psychology (Elite: focus on edge/precision; Rising: emphasize tipping point proximity; Foundation: safe-guarded progress)",
+    "dailyFocusAreas": ["area 1", "area 2", "area 3"],
+    "estimatedWeeksToTarget": "number",
+    "habitFormationStrategy": "One sentence on habit approach for this tier"
+}
+
+**Tier Assignment Logic:**
+- Elite (8.0+): Band 8.0+, less than 2 errors
+- Rising (6.5-7.5): Band 6.5-7.5, consistent but with specific gaps
+- Foundation (5.0-6.0): Band below 6.5, needs confidence building
+
+Focus on psychological motivation aligned with the "Delayed Preparation Cycle" problem.`;
+
+                try {
+                    const aiResponse = await callGeminiAI(prompt);
+                    console.log('Raw AI Response:', aiResponse.substring(0, 500)); // Debug log
+                    
+                    const analysis = parseJsonResponse(aiResponse);
+                    console.log('Successfully parsed AI analysis');
+                    
+                    // Validate required fields
+                    if (!analysis.tier || !['elite', 'rising', 'foundation'].includes(analysis.tier)) {
+                        throw new Error('Invalid tier in response: ' + analysis.tier);
+                    }
+                    
+                    setDiagnosticScore(estimatedBand);
+                    setUserTier(analysis.tier);
+                    setAiAnalysis(analysis);
+                    setIsLoading(false);
+                    setScreen('tierReveal');
+                } catch (error) {
+                    console.error('Analysis failed:', error);
+                    setIsLoading(false);
+                    console.log('Using fallback analysis due to:', error.message);
+                    
+                    // Enhanced fallback analysis
+                    let tier;
+                    if (estimatedBand >= 8.0) tier = 'elite';
+                    else if (estimatedBand >= 6.5) tier = 'rising';
+                    else tier = 'foundation';
+
+                    const fallbackAnalysis = {
+                        tier,
+                        tierJustification: `Band ${estimatedBand} with ${accuracy.toFixed(0)}% diagnostic accuracy`,
+                        psychologicalProfile: `You're a motivated ${tier} learner ready to improve your ${userProfile.motivation || 'English'} skills`,
+                        strengths: ["Completed diagnostic", "Motivated learner", "Ready to practice"],
+                        criticalGaps: uniqueWeakSkills.slice(0, 2) || ["Practice consistency"],
+                        motivationalMessage: "Your journey to IELTS success starts now! With daily 15-minute sprints focused on your unique learning style, you'll close the gap to your target score.",
+                        dailyFocusAreas: uniqueWeakSkills.slice(0, 3) || ["Grammar", "Vocabulary", "Practice"],
+                        estimatedWeeksToTarget: Math.max(4, 12 - Math.round(estimatedBand * 1.5)),
+                        habitFormationStrategy: `Build ${tier === 'foundation' ? 'confidence' : tier === 'rising' ? 'momentum' : 'mastery'} through daily micro-wins`
+                    };
+
+                    setDiagnosticScore(estimatedBand);
+                    setUserTier(tier);
+                    setAiAnalysis(fallbackAnalysis);
+                    setIsLoading(false);
+                    setScreen('tierReveal');
+                }
+            };
+
+            // Generate daily sprint
+            const generateDailySprint = async () => {
+                setIsLoading(true);
+                setLoadingMessage('Crafting your personalized 15-minute sprint...');
+
+                // Select tier-appropriate content
+                const tierContent = TIER_SPRINT_CONTENT[userTier] || TIER_SPRINT_CONTENT.foundation;
+                const sprintIndex = (currentDay - 1) % tierContent.length;
+                const selectedContent = tierContent[sprintIndex];
+
+                // Create 5 question variations
+                const questions = [];
+                for (let i = 0; i < 5; i++) {
+                    // Shuffle options for variation
+                    const shuffled = [...selectedContent.options].sort(() => 0.5 - Math.random());
+                    const newCorrectAnswerIndex = shuffled.indexOf(selectedContent.options[selectedContent.correctAnswer]);
+                    
+                    questions.push({
+                        ...selectedContent,
+                        id: i,
+                        options: shuffled,
+                        correctAnswer: newCorrectAnswerIndex,
+                        originalCorrectIndex: selectedContent.correctAnswer
+                    });
+                }
+
+                setSprintContent(selectedContent);
+                setSprintQuestions(questions);
+                setCurrentQuestionIndex(0);
+                setSprintResults([]);
+                setSprintAnswer(null);
+                setSprintFeedback(null);
+                setTimeLeft(900);
+                setIsLoading(false);
+                setTimerActive(false);
+            };
+
+            // Evaluate sprint answer
+            const evaluateAnswer = async () => {
+                if (sprintAnswer === null) {
+                    alert('Please select an answer first');
+                    return;
+                }
+
+                const currentQuestion = sprintQuestions[currentQuestionIndex];
+                const isCorrect = sprintAnswer === currentQuestion.correctAnswer;
+
+                // Add to results
+                const newResults = [...sprintResults, {
+                    questionIndex: currentQuestionIndex,
+                    selected: sprintAnswer,
+                    correct: isCorrect,
+                    question: currentQuestion
+                }];
+                setSprintResults(newResults);
+
+                // Check if this is the last question
+                if (currentQuestionIndex < sprintQuestions.length - 1) {
+                    // Move to next question
+                    setCurrentQuestionIndex(currentQuestionIndex + 1);
+                    setSprintAnswer(null);
+                    setSprintFeedback(null);
+                } else {
+                    // Sprint complete - show summary
+                    setIsLoading(true);
+                    setLoadingMessage('Analyzing your sprint performance...');
+                    setTimerActive(false);
+
+                    const correctCount = newResults.filter(r => r.correct).length;
+                    const accuracy = (correctCount / newResults.length) * 100;
+
+                    // Update streak and completed sprints
+                    if (correctCount >= 3) { // At least 60% correct
+                        setStreak(prev => prev + 1);
+                        if ((streak + 1) === 7) {
+                            setShowMilestone(true);
+                        }
+                    }
+
+                    setCompletedSprints(prev => [...prev, {
+                        day: currentDay,
+                        content: sprintContent.title,
+                        score: correctCount,
+                        total: newResults.length,
+                        accuracy: accuracy,
+                        timestamp: new Date()
+                    }]);
+
+                    const prompt = `You are an IELTS coaching expert. Provide personalized feedback on this sprint performance:
+
+**Sprint Title:** ${sprintContent.title}
+**Objective:** ${sprintContent.objective}
+
+**Performance:**
+- Correct Answers: ${correctCount}/${newResults.length} (${accuracy.toFixed(0)}%)
+- Topics Tested: ${sprintContent.skill || 'IELTS Skills'}
+
+**Student Context:**
+- Tier: ${userTier}
+- Current Band: ${diagnosticScore}
+- Target Band: ${userProfile.targetScore}
+
+Provide feedback in EXACT JSON format with no markdown, no code blocks, no explanation. Start with { and end with }:
+{
+    "performanceSummary": "1-2 sentence assessment of their performance",
+    "strengthsIdentified": ["strength 1", "strength 2"],
+    "areasToImprove": ["area 1", "area 2"],
+    "nextSprintFocus": "What they should focus on in tomorrow's sprint",
+    "motivationalMessage": "2-3 sentence encouragement tailored to their tier (Foundation: confidence, Rising: momentum, Elite: precision)",
+    "bandScoreTrend": "How this performance affects projected band score trajectory"
+}`;
+
+                    try {
+                        const aiResponse = await callGeminiAI(prompt);
+                        const feedback = parseJsonResponse(aiResponse);
+                        setSprintFeedback({
+                            ...feedback,
+                            isSprintComplete: true,
+                            correctCount,
+                            totalQuestions: newResults.length,
+                            accuracy
+                        });
+                        setIsLoading(false);
+                    } catch (error) {
+                        console.error('Evaluation failed:', error);
+                        setSprintFeedback({
+                            isSprintComplete: true,
+                            performanceSummary: `Great effort! You scored ${correctCount}/${newResults.length} (${accuracy.toFixed(0)}%).`,
+                            strengthsIdentified: ["Consistent effort", "Daily commitment"],
+                            areasToImprove: ["Continue practicing"],
+                            nextSprintFocus: "Build on today's progress",
+                            motivationalMessage: "You're building unstoppable momentum through daily practice!",
+                            correctCount,
+                            totalQuestions: newResults.length,
+                            accuracy
+                        });
+                        setIsLoading(false);
+                    }
+                }
+            };
+
+            // API Key Setup Screen
+            const ApiKeySetupScreen = () => (
+                <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+                    <div className="max-w-2xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden fade-in">
+                        <div className="bg-gradient-to-r from-orange-600 to-red-600 p-8 text-white">
+                            <h1 className="text-4xl font-bold mb-2">⚙️ Setup Required</h1>
+                            <p className="text-lg opacity-90">Configure your Gemini API Key</p>
+                        </div>
+                        <div className="p-8">
+                            <div className="mb-6 bg-blue-50 border-2 border-blue-200 rounded-xl p-4">
+                                <p className="text-gray-700 text-sm">
+                                    This app uses Google's Gemini AI to provide personalized analysis. You'll need a free API key from Google AI Studio.
+                                </p>
+                            </div>
+
+                            <div className="space-y-4 mb-8">
+                                <div>
+                                    <label className="block text-sm font-bold text-gray-700 mb-2">
+                                        1. Get your free API key:
+                                    </label>
+                                    <a 
+                                        href="https://aistudio.google.com/app/apikey" 
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-blue-600 hover:text-blue-800 underline font-semibold"
+                                    >
+                                        → Visit Google AI Studio (aistudio.google.com/app/apikey)
+                                    </a>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-bold text-gray-700 mb-2">
+                                        2. Paste your API key here:
+                                    </label>
+                                    <input
+                                        type="password"
+                                        placeholder="AIza..."
+                                        value={tempApiKey}
+                                        onChange={(e) => setTempApiKey(e.target.value)}
+                                        className="w-full p-4 border-2 border-gray-300 rounded-xl focus:border-blue-500 outline-none font-mono text-sm"
+                                    />
+                                    <p className="text-xs text-gray-500 mt-2">Your key is stored locally in your browser only</p>
+                                </div>
+                            </div>
+
+                            <button
+                                onClick={() => {
+                                    if (tempApiKey.trim()) {
+                                        localStorage.setItem('GEMINI_API_KEY', tempApiKey.trim());
+                                        setApiKeyConfigured(true);
+                                        setScreen('welcome');
+                                    } else {
+                                        alert('Please enter a valid API key');
+                                    }
+                                }}
+                                disabled={!tempApiKey.trim()}
+                                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-4 rounded-xl font-bold text-lg hover:shadow-xl transform hover:scale-[1.02] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                            >
+                                ✓ Save and Continue
+                            </button>
+
+                            <div className="mt-6 text-center">
+                                <button
+                                    onClick={() => {
+                                        localStorage.setItem('GEMINI_API_KEY', 'YOUR_API_KEY_HERE');
+                                        setApiKeyConfigured(true);
+                                        setScreen('welcome');
+                                    }}
+                                    className="text-sm text-gray-600 hover:text-gray-800 underline"
+                                >
+                                    Skip for now (use fallback analysis)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            // Welcome Screen
+            const WelcomeScreen = () => (
+                <div className="min-h-screen flex items-center justify-center p-4">
+                    <div className="max-w-4xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden fade-in">
+                        <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 p-8 text-white">
+                            <h1 className="text-5xl font-bold mb-3">Leap Scholar</h1>
+                            <p className="text-xl opacity-90">Bridging the Motivation Valley</p>
+                        </div>
+
+                        <div className="p-8">
+                            <div className="mb-8">
+                                <h2 className="text-3xl font-bold text-gray-800 mb-4">
+                                    From Panic-Driven Spikes to Habit-Driven Success
+                                </h2>
+                                <p className="text-gray-600 text-lg leading-relaxed">
+                                    Most IELTS learners experience a <span className="font-semibold text-orange-600">"Motivation Valley"</span> — 
+                                    high engagement at purchase, then a drop, followed by panic before the exam. 
+                                    We're changing that with <span className="font-semibold text-blue-600">15-minute daily habit sprints</span> that keep you consistently prepared.
+                                </p>
+                            </div>
+
+                            <div className="grid md:grid-cols-3 gap-6 mb-8">
+                                <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-2xl border-2 border-green-200">
+                                    <div className="text-4xl mb-3">🎯</div>
+                                    <h3 className="font-bold text-gray-800 mb-2">Personalized Tiers</h3>
+                                    <p className="text-sm text-gray-600">
+                                        Elite, Rising Star, or Foundation — each gets a unique psychological approach
+                                    </p>
+                                </div>
+
+                                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-2xl border-2 border-blue-200">
+                                    <div className="text-4xl mb-3">⚡</div>
+                                    <h3 className="font-bold text-gray-800 mb-2">15-Min Daily Sprints</h3>
+                                    <p className="text-sm text-gray-600">
+                                        Mandatory micro-commitment that fits your busiest days — consistency over intensity
+                                    </p>
+                                </div>
+
+                                <div className="bg-gradient-to-br from-purple-50 to-pink-50 p-6 rounded-2xl border-2 border-purple-200">
+                                    <div className="text-4xl mb-3">🔥</div>
+                                    <h3 className="font-bold text-gray-800 mb-2">Streak Rewards</h3>
+                                    <p className="text-sm text-gray-600">
+                                        Unlock 1-on-1 evaluations and premium content through consistency milestones
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="bg-gradient-to-r from-orange-50 to-red-50 border-2 border-orange-200 rounded-2xl p-6 mb-8">
+                                <h3 className="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                                    <span className="text-2xl">📊</span>
+                                    The Problem We're Solving
+                                </h3>
+                                <p className="text-gray-700 mb-3">
+                                    Current IELTS prep follows a <strong>U-curve engagement pattern</strong> — 
+                                    panic at purchase, procrastination in the middle, cramming before exam.
+                                </p>
+                                <p className="text-gray-700">
+                                    <strong>Our solution:</strong> Transform this into a <strong>steady baseline</strong> through 
+                                    habit-forming daily rituals that prevent the motivation valley.
+                                </p>
+                            </div>
+
+                            <button
+                                onClick={() => setScreen('profile')}
+                                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-5 rounded-xl font-bold text-xl hover:shadow-2xl transform hover:scale-[1.02] transition-all"
+                            >
+                                Start Your Personalized Journey →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            // Diagnostic Screen
+            const DiagnosticScreen = () => {
+                const currentQ = DIAGNOSTIC_QUESTIONS[diagnosticProgress];
+
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4">
+                        <div className="max-w-4xl w-full bg-white rounded-3xl shadow-2xl p-8 fade-in">
+                            <div className="mb-6">
+                                <div className="flex justify-between items-center mb-4">
+                                    <h2 className="text-2xl font-bold text-gray-800">Diagnostic Assessment</h2>
+                                    <span className="text-lg font-semibold text-gray-600">
+                                        {diagnosticProgress + 1} / {DIAGNOSTIC_QUESTIONS.length}
+                                    </span>
+                                </div>
+                                <div className="w-full bg-gray-200 rounded-full h-3">
+                                    <div
+                                        className="bg-gradient-to-r from-blue-600 to-indigo-600 h-3 rounded-full progress-bar"
+                                        style={{ width: `${((diagnosticProgress + 1) / DIAGNOSTIC_QUESTIONS.length) * 100}%` }}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="mb-6">
+                                <div className="flex items-center gap-3 mb-4">
+                                    <span className="inline-block bg-blue-100 text-blue-800 px-4 py-2 rounded-full text-sm font-bold">
+                                        {currentQ.skill}
+                                    </span>
+                                    <span className="inline-block bg-purple-100 text-purple-800 px-4 py-2 rounded-full text-sm font-bold capitalize">
+                                        {currentQ.difficulty}
+                                    </span>
+                                </div>
+                                <div className="bg-gradient-to-br from-gray-50 to-blue-50 rounded-2xl p-6 border-2 border-gray-200">
+                                    <p className="text-gray-800 text-lg leading-relaxed whitespace-pre-line">
+                                        {currentQ.question}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="space-y-3 mb-6">
+                                {currentQ.options.map((option, idx) => (
+                                    <button
+                                        key={idx}
+                                        onClick={() => {
+                                            const isCorrect = idx === currentQ.correctAnswer;
+                                            setDiagnosticAnswers([...diagnosticAnswers, {
+                                                index: diagnosticProgress,
+                                                selected: idx,
+                                                correct: isCorrect
+                                            }]);
+
+                                            if (diagnosticProgress < DIAGNOSTIC_QUESTIONS.length - 1) {
+                                                setDiagnosticProgress(diagnosticProgress + 1);
+                                            } else {
+                                                analyzeDiagnostic();
+                                            }
+                                        }}
+                                        className="w-full text-left p-5 border-2 border-gray-300 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-all group"
+                                    >
+                                        <div className="flex items-center gap-4">
+                                            <div className="w-10 h-10 rounded-full border-2 border-gray-400 group-hover:border-blue-500 group-hover:bg-blue-500 group-hover:text-white flex items-center justify-center font-bold text-lg transition-all">
+                                                {String.fromCharCode(65 + idx)}
+                                            </div>
+                                            <span className="text-gray-700 group-hover:text-gray-900 flex-1 text-lg">
+                                                {option}
+                                            </span>
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+
+                            <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-4">
+                                <p className="text-sm text-gray-700 text-center">
+                                    💡 Take your time. This helps us create your perfect learning path.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            // Tier Reveal Screen
+            const TierRevealScreen = () => {
+                if (!aiAnalysis) return null;
+
+                const tierConfig = {
+                    elite: {
+                        gradient: 'from-green-600 via-emerald-600 to-teal-600',
+                        bg: 'from-green-50 to-emerald-50',
+                        icon: '🎯',
+                        title: 'The Elite Path',
+                        subtitle: 'Mastery Sprints for Band 8.0+ Precision'
+                    },
+                    rising: {
+                        gradient: 'from-blue-600 via-indigo-600 to-purple-600',
+                        bg: 'from-blue-50 to-indigo-50',
+                        icon: '⭐',
+                        title: 'The Rising Star Path',
+                        subtitle: 'Bridging the Gap to Top 10%'
+                    },
+                    foundation: {
+                        gradient: 'from-orange-600 via-amber-600 to-yellow-600',
+                        bg: 'from-orange-50 to-amber-50',
+                        icon: '🌱',
+                        title: 'Traveling Together',
+                        subtitle: 'Building Unshakeable Confidence'
+                    }
+                };
+
+                const config = tierConfig[aiAnalysis.tier];
+
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4">
+                        <div className="max-w-4xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden fade-in">
+                            <div className={`bg-gradient-to-r ${config.gradient} p-10 text-white text-center`}>
+                                <div className="text-8xl mb-4">{config.icon}</div>
+                                <h1 className="text-5xl font-bold mb-3">{config.title}</h1>
+                                <p className="text-2xl opacity-90">{config.subtitle}</p>
+                            </div>
+
+                            <div className="p-8">
+                                <div className={`bg-gradient-to-r ${config.bg} rounded-2xl p-6 mb-6 border-2 border-gray-200`}>
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div className="text-center flex-1">
+                                            <div className="text-4xl font-bold text-gray-800">{diagnosticScore}</div>
+                                            <div className="text-sm text-gray-600 mt-1">Current Band</div>
+                                        </div>
+                                        <div className="text-4xl">→</div>
+                                        <div className="text-center flex-1">
+                                            <div className="text-4xl font-bold text-blue-600">{userProfile.targetScore}</div>
+                                            <div className="text-sm text-gray-600 mt-1">Target Band</div>
+                                        </div>
+                                        <div className="text-4xl">🎓</div>
+                                        <div className="text-center flex-1">
+                                            <div className="text-xl font-bold text-purple-600 line-clamp-2">
+                                                {userProfile.university.substring(0, 20)}...
+                                            </div>
+                                            <div className="text-sm text-gray-600 mt-1">Dream Goal</div>
+                                        </div>
+                                    </div>
+                                    <div className="text-center">
+                                        <p className="text-gray-700 font-semibold">{aiAnalysis.tierJustification}</p>
+                                    </div>
+                                </div>
+
+                                <div className="mb-6">
+                                    <h3 className="font-bold text-gray-800 mb-3 text-xl">Your Psychological Profile</h3>
+                                    <p className="text-gray-700 text-lg bg-purple-50 p-4 rounded-xl border-2 border-purple-200">
+                                        {aiAnalysis.psychologicalProfile || `You're a ${aiAnalysis.tier} learner focused on ${userProfile.motivation}`}
+                                    </p>
+                                </div>
+
+                                <div className="grid md:grid-cols-2 gap-6 mb-6">
+                                    <div className="bg-green-50 rounded-xl p-5 border-2 border-green-200">
+                                        <h3 className="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                                            <span className="text-green-600 text-xl">✓</span> Your Strengths
+                                        </h3>
+                                        <ul className="space-y-2">
+                                            {aiAnalysis.strengths.map((strength, idx) => (
+                                                <li key={idx} className="text-gray-700 flex items-start gap-2">
+                                                    <span className="text-green-500 mt-1">▸</span>
+                                                    <span>{strength}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+
+                                    <div className="bg-orange-50 rounded-xl p-5 border-2 border-orange-200">
+                                        <h3 className="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                                            <span className="text-orange-600 text-xl">→</span> Critical Gaps to Close
+                                        </h3>
+                                        <ul className="space-y-2">
+                                            {aiAnalysis.criticalGaps.map((gap, idx) => (
+                                                <li key={idx} className="text-gray-700 flex items-start gap-2">
+                                                    <span className="text-orange-500 mt-1">▸</span>
+                                                    <span>{gap}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <div className="bg-blue-50 rounded-xl p-6 mb-6 border-2 border-blue-200">
+                                    <h3 className="font-bold text-gray-800 mb-3 text-lg">Daily Focus Areas (Your 15-Min Sprints)</h3>
+                                    <div className="flex flex-wrap gap-2">
+                                        {aiAnalysis.dailyFocusAreas.map((area, idx) => (
+                                            <span key={idx} className="bg-blue-200 text-blue-900 px-4 py-2 rounded-full text-sm font-semibold">
+                                                {area}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className={`bg-gradient-to-r ${config.gradient} rounded-2xl p-6 text-white mb-6`}>
+                                    <h3 className="font-bold mb-3 text-xl">Your Personalized Motivation</h3>
+                                    <p className="text-lg leading-relaxed opacity-95">
+                                        {aiAnalysis.motivationalMessage}
+                                    </p>
+                                </div>
+
+                                <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-6 mb-6 border-2 border-purple-200">
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <h3 className="font-bold text-gray-800 text-lg mb-2">Your Commitment</h3>
+                                            <p className="text-gray-700">
+                                                <span className="font-bold text-blue-600 text-2xl">15 minutes daily</span> during your <span className="font-semibold">{userProfile.studyWindow}</span> window
+                                            </p>
+                                        </div>
+                                        <div className="text-center">
+                                            <div className="text-3xl font-bold text-purple-600">
+                                                {aiAnalysis.estimatedWeeksToTarget || '8-12'}
+                                            </div>
+                                            <div className="text-sm text-gray-600">weeks to target</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="bg-yellow-50 rounded-xl p-5 mb-6 border-2 border-yellow-200">
+                                    <h3 className="font-bold text-gray-800 mb-2 flex items-center gap-2">
+                                        <span className="text-2xl">🔥</span> Habit Formation Strategy
+                                    </h3>
+                                    <p className="text-gray-700">
+                                        {aiAnalysis.habitFormationStrategy || "Daily 15-minute sprints build sustainable momentum"}
+                                    </p>
+                                </div>
+
+                                <button
+                                    onClick={() => setScreen('dashboard')}
+                                    className={`w-full bg-gradient-to-r ${config.gradient} text-white py-6 rounded-xl font-bold text-2xl hover:shadow-2xl transform hover:scale-[1.02] transition-all`}
+                                >
+                                    Start My Journey →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            // Dashboard Screen
+            const DashboardScreen = () => {
+                const tierConfig = {
+                    elite: { gradient: 'from-green-600 to-emerald-600', icon: '🎯' },
+                    rising: { gradient: 'from-blue-600 to-indigo-600', icon: '⭐' },
+                    foundation: { gradient: 'from-orange-600 to-amber-600', icon: '🌱' }
+                };
+
+                const config = tierConfig[userTier] || tierConfig.rising;
+
+                return (
+                    <div className="min-h-screen p-4 py-8 bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+                        <div className="max-w-6xl mx-auto">
+                            {/* Header */}
+                            <div className="bg-white rounded-2xl md:rounded-2xl shadow-lg p-4 md:p-6 mb-6 fade-in">
+                                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                                    <div>
+                                        <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-1 md:mb-2 flex items-center gap-2">
+                                            Welcome back! {config.icon}
+                                        </h1>
+                                        <p className="text-gray-600 text-sm md:text-lg">
+                                            Day {currentDay} • {streak} day streak 🔥 • {completedSprints.length} sprints completed
+                                        </p>
+                                    </div>
+                                    <div className="text-center bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 border-2 border-blue-200 w-full md:w-auto">
+                                        <div className="text-xs md:text-sm text-gray-600 mb-1">Your Progress</div>
+                                        <div className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                                            {diagnosticScore}
+                                        </div>
+                                        <div className="text-xs md:text-sm text-gray-600 mt-1">Current Band</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Milestone Notification */}
+                            {showMilestone && (
+                                <div className="bg-gradient-to-r from-yellow-400 via-orange-400 to-red-400 rounded-2xl shadow-2xl p-6 md:p-8 mb-6 text-white slide-up">
+                                    <div className="flex flex-col md:flex-row items-center gap-4 md:gap-6">
+                                        <div className="text-6xl md:text-8xl flex-shrink-0">🎉</div>
+                                        <div className="flex-1 text-center md:text-left">
+                                            <h2 className="text-2xl md:text-3xl font-bold mb-2">7-Day Streak Milestone Unlocked!</h2>
+                                            <p className="text-base md:text-xl opacity-90 mb-4">
+                                                You've bridged the motivation valley! Unlock your free 1-on-1 Speaking Evaluation with an IELTS expert.
+                                            </p>
+                                            <button className="bg-white text-orange-600 px-6 md:px-8 py-2 md:py-3 rounded-xl font-bold text-base md:text-lg hover:shadow-lg transition-all">
+                                                Claim Your Reward →
+                                            </button>
+                                        </div>
+                                        <button
+                                            onClick={() => setShowMilestone(false)}
+                                            className="text-white/70 hover:text-white text-2xl md:text-3xl flex-shrink-0"
+                                        >
+                                            ×
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Today's Sprint */}
+                            <div className={`bg-gradient-to-r ${config.gradient} rounded-2xl shadow-lg p-6 md:p-8 mb-6 text-white`}>
+                                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                                    <div className="flex-1">
+                                        <h2 className="text-2xl md:text-3xl font-bold mb-2 md:mb-3">Today's 15-Minute Sprint</h2>
+                                        <p className="text-base md:text-xl opacity-90 mb-2">
+                                            Personalized for your <span className="font-bold uppercase">{userTier}</span> tier
+                                        </p>
+                                        <p className="opacity-80 text-sm md:text-base">
+                                            Focus: {aiAnalysis?.dailyFocusAreas[0] || 'Comprehensive practice'}
+                                        </p>
+                                    </div>
+                                    <button
+                                        onClick={() => {
+                                            generateDailySprint();
+                                            setScreen('demoVideo');
+                                        }}
+                                        className="bg-white text-gray-800 px-8 md:px-10 py-3 md:py-5 rounded-xl font-bold text-base md:text-2xl hover:shadow-2xl transform hover:scale-105 transition-all w-full md:w-auto"
+                                    >
+                                        Start Sprint →
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Stats Grid */}
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6">
+                                <div className="bg-white rounded-xl shadow p-4 md:p-6 text-center fade-in">
+                                    <div className="text-3xl md:text-4xl font-bold text-blue-600 mb-2">{currentDay}</div>
+                                    <div className="text-xs md:text-base text-gray-600 font-semibold">Days Active</div>
+                                </div>
+                                <div className="bg-white rounded-xl shadow p-4 md:p-6 text-center fade-in">
+                                    <div className="text-3xl md:text-4xl font-bold text-green-600 mb-2">{streak}</div>
+                                    <div className="text-xs md:text-base text-gray-600 font-semibold">Current Streak</div>
+                                </div>
+                                <div className="bg-white rounded-xl shadow p-4 md:p-6 text-center fade-in">
+                                    <div className="text-3xl md:text-4xl font-bold text-purple-600 mb-2">
+                                        {completedSprints.length * 15}
+                                    </div>
+                                    <div className="text-xs md:text-base text-gray-600 font-semibold">Minutes Invested</div>
+                                </div>
+                                <div className="bg-white rounded-xl shadow p-4 md:p-6 text-center fade-in">
+                                    <div className="text-3xl md:text-4xl font-bold text-orange-600 mb-2">
+                                        {userProfile.targetScore}
+                                    </div>
+                                    <div className="text-xs md:text-base text-gray-600 font-semibold">Target Band</div>
+                                </div>
+                            </div>
+
+                            {/* Progress Visualization */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6">
+                                <div className="bg-white rounded-2xl shadow-lg p-6">
+                                    <h3 className="font-bold text-gray-800 mb-4 text-lg md:text-xl">
+                                        Progress to {userProfile.university}
+                                    </h3>
+                                    <div className="mb-4">
+                                        <div className="flex justify-between text-xs md:text-sm text-gray-600 mb-2">
+                                            <span>Band {diagnosticScore}</span>
+                                            <span>Target {userProfile.targetScore}</span>
+                                        </div>
+                                        <div className="w-full bg-gray-200 rounded-full h-3 md:h-4">
+                                            <div
+                                                className="bg-gradient-to-r from-blue-600 to-indigo-600 h-3 md:h-4 rounded-full progress-bar"
+                                                style={{ width: `${Math.min(((diagnosticScore / parseFloat(userProfile.targetScore)) * 100), 100)}%` }}
+                                            />
+                                        </div>
+                                    </div>
+                                    <p className="text-xs md:text-sm text-gray-600">
+                                        {completedSprints.length > 0 
+                                            ? `${completedSprints.filter(s => s.correct).length} out of ${completedSprints.length} sprints completed successfully`
+                                            : 'Start your first sprint to begin tracking progress'
+                                        }
+                                    </p>
+                                </div>
+
+                                <div className="bg-white rounded-2xl shadow-lg p-6">
+                                    <h3 className="font-bold text-gray-800 mb-4 text-lg md:text-xl">
+                                        Bridging Your Motivation Valley
+                                    </h3>
+                                    <div className="space-y-3">
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-gray-700 text-sm md:text-base">Consistency Rate</span>
+                                            <span className="font-bold text-green-600">
+                                                {currentDay > 1 ? Math.round((streak / currentDay) * 100) : 100}%
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-gray-700">Next Milestone</span>
+                                            <span className="font-bold text-blue-600">
+                                                {streak < 7 ? '7 days' : streak < 14 ? '14 days' : '30 days'}
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-gray-700">Momentum Status</span>
+                                            <span className={`font-bold ${streak >= 3 ? 'text-green-600' : 'text-orange-600'}`}>
+                                                {streak >= 7 ? 'Peak 🔥' : streak >= 3 ? 'Building 📈' : 'Starting 🌱'}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Recent Sprint History */}
+                            {completedSprints.length > 0 && (
+                                <div className="bg-white rounded-2xl shadow-lg p-6">
+                                    <h3 className="font-bold text-gray-800 mb-4 text-xl">Recent Sprint History</h3>
+                                    <div className="space-y-3">
+                                        {completedSprints.slice(-5).reverse().map((sprint, idx) => (
+                                            <div key={idx} className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
+                                                <div className="flex items-center gap-4">
+                                                    <div className={`text-3xl ${sprint.correct ? '✓ text-green-600' : '○ text-gray-400'}`}>
+                                                        {sprint.correct ? '✓' : '○'}
+                                                    </div>
+                                                    <div>
+                                                        <div className="font-semibold text-gray-800">{sprint.content}</div>
+                                                        <div className="text-sm text-gray-600">
+                                                            Day {sprint.day}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="text-sm text-gray-500">
+                                                    {new Date(sprint.timestamp).toLocaleDateString()}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                );
+            };
+
+            // Sprint Screen
+            const SprintScreen = () => {
+                if (!sprintContent || sprintQuestions.length === 0) return null;
+
+                const currentQuestion = sprintQuestions[currentQuestionIndex];
+                const progressPercent = ((currentQuestionIndex + 1) / sprintQuestions.length) * 100;
+                const isSprintComplete = sprintFeedback?.isSprintComplete;
+
+                return (
+                    <div className="min-h-screen p-3 md:p-4 py-6 md:py-8 bg-gray-900">
+                        <div className="max-w-5xl mx-auto">
+                            <div className="bg-white rounded-2xl md:rounded-3xl shadow-2xl overflow-hidden">
+                                {/* Timer & Progress Header */}
+                                <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 p-4 md:p-6 text-white">
+                                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
+                                        <div className="flex-1 min-w-0">
+                                            <h2 className="text-2xl md:text-3xl font-bold mb-1 break-words">{sprintContent.title}</h2>
+                                            <p className="text-sm md:text-lg opacity-90 break-words">{sprintContent.objective}</p>
+                                        </div>
+                                        <div className="text-center bg-white/20 backdrop-blur rounded-xl p-3 md:p-4 min-w-[100px] md:min-w-[120px] self-center md:self-auto">
+                                            <div className={`text-4xl md:text-5xl font-bold ${timeLeft < 300 ? 'text-yellow-300' : 'text-white'}`}>
+                                                {formatTime(timeLeft)}
+                                            </div>
+                                            <button
+                                                onClick={() => setTimerActive(!timerActive)}
+                                                className="text-xs md:text-sm mt-2 hover:underline"
+                                            >
+                                                {timerActive ? '⏸ Pause' : '▶️ Resume'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                    
+                                    {!isSprintComplete && (
+                                        <div className="space-y-2">
+                                            <div className="flex justify-between text-xs md:text-sm font-semibold">
+                                                <span>Question {currentQuestionIndex + 1} of {sprintQuestions.length}</span>
+                                                <span>{progressPercent.toFixed(0)}% Complete</span>
+                                            </div>
+                                            <div className="w-full bg-white/30 rounded-full h-2 md:h-3">
+                                                <div 
+                                                    className="bg-green-400 h-2 md:h-3 rounded-full transition-all duration-500"
+                                                    style={{ width: `${progressPercent}%` }}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="p-4 md:p-8">
+                                    {!isSprintComplete ? (
+                                        <>
+                                            {/* Warmup */}
+                                            <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl md:rounded-2xl p-4 md:p-6 mb-6 border-2 border-blue-200">
+                                                <h3 className="font-bold text-gray-800 mb-3 flex items-center gap-2 text-base md:text-lg">
+                                                    <span className="text-xl md:text-2xl">💡</span> Quick Warmup
+                                                </h3>
+                                                <p className="text-gray-700 text-sm md:text-lg leading-relaxed">{sprintContent.warmup}</p>
+                                            </div>
+
+                                            {/* Exercise */}
+                                            <div className="mb-6">
+                                                <div className="inline-block bg-purple-100 text-purple-800 px-3 md:px-4 py-1 md:py-2 rounded-full text-xs md:text-sm font-bold mb-4">
+                                                    {sprintContent.exercise.type}
+                                                </div>
+                                                <div className="bg-gray-50 rounded-xl md:rounded-2xl p-4 md:p-6 mb-4 border-2 border-gray-200">
+                                                    <p className="text-gray-800 text-sm md:text-lg whitespace-pre-line mb-4 leading-relaxed">
+                                                        {sprintContent.exercise.content}
+                                                    </p>
+                                                    <div className="bg-white rounded-xl p-3 md:p-4 border-2 border-blue-200">
+                                                        <p className="text-gray-700 text-sm md:text-base font-semibold">
+                                                            <span className="text-blue-600">Task:</span> {sprintContent.exercise.task}
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                <h3 className="font-bold text-gray-800 mb-4 text-base md:text-xl">Question {currentQuestionIndex + 1}: {currentQuestion.question}</h3>
+
+                                                {/* Options */}
+                                                <div className="space-y-3 mb-6">
+                                                    {currentQuestion.options.map((option, idx) => (
+                                                        <button
+                                                            key={idx}
+                                                            onClick={() => setSprintAnswer(idx)}
+                                                            className={`w-full text-left p-3 md:p-5 border-2 rounded-xl transition-all text-sm md:text-lg ${
+                                                                sprintAnswer === idx
+                                                                    ? 'border-blue-500 bg-blue-50 shadow-lg scale-[1.02]'
+                                                                    : 'border-gray-300 hover:border-gray-400 hover:bg-gray-50'
+                                                            }`}
+                                                        >
+                                                            <div className="flex items-center gap-3 md:gap-4">
+                                                                <div className={`w-10 h-10 md:w-12 md:h-12 rounded-full border-2 flex items-center justify-center font-bold text-base md:text-lg transition-all flex-shrink-0 ${
+                                                                    sprintAnswer === idx
+                                                                        ? 'border-blue-500 bg-blue-500 text-white'
+                                                                        : 'border-gray-400 text-gray-600'
+                                                                }`}>
+                                                                    {String.fromCharCode(65 + idx)}
+                                                                </div>
+                                                                <span className="text-gray-700 flex-1">{option}</span>
+                                                            </div>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+
+                                            {/* Actions */}
+                                            <div className="flex flex-col sm:flex-row gap-3 md:gap-4">
+                                                <button
+                                                    onClick={() => {
+                                                        setTimerActive(false);
+                                                        setScreen('dashboard');
+                                                    }}
+                                                    className="flex-1 bg-gray-200 text-gray-700 py-3 md:py-4 rounded-xl font-bold text-base md:text-lg hover:bg-gray-300 transition-all"
+                                                >
+                                                    Exit Sprint
+                                                </button>
+                                                <button
+                                                    onClick={evaluateAnswer}
+                                                    disabled={sprintAnswer === null}
+                                                    className="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3 md:py-4 rounded-xl font-bold text-base md:text-lg hover:shadow-2xl transform hover:scale-[1.02] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                                                >
+                                                    {currentQuestionIndex < sprintQuestions.length - 1 ? 'Next Question →' : 'Complete Sprint ✓'}
+                                                </button>
+                                            </div>
+                                        </>
+                                    ) : (
+                                        // Sprint Complete Summary
+                                        <div className="fade-in">
+                                            <div className="text-center mb-6 md:mb-8">
+                                                <div className="text-6xl md:text-8xl mb-4">
+                                                    {sprintFeedback.accuracy >= 80 ? '🏆' : sprintFeedback.accuracy >= 60 ? '🎯' : '💪'}
+                                                </div>
+                                                <h3 className="text-2xl md:text-4xl font-bold text-gray-800 mb-3">Sprint Complete!</h3>
+                                                <div className="text-4xl md:text-5xl font-bold text-blue-600 mb-4">
+                                                    {sprintFeedback.correctCount}/{sprintFeedback.totalQuestions}
+                                                </div>
+                                                <div className="text-xl md:text-2xl font-bold text-gray-700 mb-4 md:mb-6">
+                                                    {sprintFeedback.accuracy.toFixed(0)}% Accuracy
+                                                </div>
+                                            </div>
+
+                                            <div className="space-y-4 mb-6">
+                                                {sprintFeedback.performanceSummary && (
+                                                    <div className="bg-purple-50 rounded-xl p-4 md:p-5 border-2 border-purple-200">
+                                                        <h4 className="font-bold text-gray-800 mb-2 flex items-center gap-2 text-sm md:text-base">
+                                                            <span className="text-lg md:text-xl">📊</span> Performance Summary
+                                                        </h4>
+                                                        <p className="text-gray-700 text-sm md:text-base">{sprintFeedback.performanceSummary}</p>
+                                                    </div>
+                                                )}
+
+                                                {sprintFeedback.strengthsIdentified && sprintFeedback.strengthsIdentified.length > 0 && (
+                                                    <div className="bg-green-50 rounded-xl p-4 md:p-5 border-2 border-green-200">
+                                                        <h4 className="font-bold text-gray-800 mb-2 flex items-center gap-2 text-sm md:text-base">
+                                                            <span className="text-lg md:text-xl">💪</span> Strengths
+                                                        </h4>
+                                                        <ul className="space-y-1 text-sm md:text-base">
+                                                            {sprintFeedback.strengthsIdentified.map((s, i) => (
+                                                                <li key={i} className="text-gray-700">• {s}</li>
+                                                            ))}
+                                                        </ul>
+                                                    </div>
+                                                )}
+
+                                                {sprintFeedback.areasToImprove && sprintFeedback.areasToImprove.length > 0 && (
+                                                    <div className="bg-orange-50 rounded-xl p-4 md:p-5 border-2 border-orange-200">
+                                                        <h4 className="font-bold text-gray-800 mb-2 flex items-center gap-2 text-sm md:text-base">
+                                                            <span className="text-lg md:text-xl">🎯</span> Areas to Improve
+                                                        </h4>
+                                                        <ul className="space-y-1 text-sm md:text-base">
+                                                            {sprintFeedback.areasToImprove.map((a, i) => (
+                                                                <li key={i} className="text-gray-700">• {a}</li>
+                                                            ))}
+                                                        </ul>
+                                                    </div>
+                                                )}
+
+                                                {sprintFeedback.nextSprintFocus && (
+                                                    <div className="bg-blue-50 rounded-xl p-4 md:p-5 border-2 border-blue-200">
+                                                        <h4 className="font-bold text-gray-800 mb-2 flex items-center gap-2 text-sm md:text-base">
+                                                            <span className="text-lg md:text-xl">🚀</span> Tomorrow's Focus
+                                                        </h4>
+                                                        <p className="text-gray-700 text-sm md:text-base">{sprintFeedback.nextSprintFocus}</p>
+                                                    </div>
+                                                )}
+
+                                                {sprintFeedback.motivationalMessage && (
+                                                    <div className="bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl md:rounded-2xl p-4 md:p-6 text-white">
+                                                        <p className="text-base md:text-xl text-center leading-relaxed">
+                                                            {sprintFeedback.motivationalMessage}
+                                                        </p>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            <div className="grid grid-cols-3 gap-2 md:gap-4 mb-6">
+                                                <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-3 md:p-4 text-center border-2 border-green-200">
+                                                    <div className="text-2xl md:text-3xl font-bold text-green-600">{sprintFeedback.correctCount}</div>
+                                                    <div className="text-xs md:text-sm text-gray-600 mt-1">Correct</div>
+                                                </div>
+                                                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-3 md:p-4 text-center border-2 border-blue-200">
+                                                    <div className="text-2xl md:text-3xl font-bold text-blue-600">{streak + (sprintFeedback.correctCount >= 3 ? 1 : 0)}</div>
+                                                    <div className="text-xs md:text-sm text-gray-600 mt-1">Day Streak</div>
+                                                </div>
+                                                <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-3 md:p-4 text-center border-2 border-purple-200">
+                                                    <div className="text-2xl md:text-3xl font-bold text-purple-600">+15</div>
+                                                    <div className="text-xs md:text-sm text-gray-600 mt-1">Min Invested</div>
+                                                </div>
+                                            </div>
+
+                                            <button
+                                                onClick={() => {
+                                                    setTimerActive(false);
+                                                    setScreen('dashboard');
+                                                }}
+                                                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-4 md:py-5 rounded-xl font-bold text-base md:text-lg hover:shadow-2xl transform hover:scale-[1.02] transition-all"
+                                            >
+                                                Back to Dashboard
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            // Demo Video Screen
+            const DemoVideoScreen = React.memo(() => {
+                // TO CUSTOMIZE YOUR VIDEO:
+                // Replace 'YOUR_VIDEO_ID' below with your YouTube video ID
+                // Example: If your YouTube URL is https://www.youtube.com/watch?v=abc123xyz
+                // Then YOUR_VIDEO_ID = 'abc123xyz'
+                const YOUTUBE_VIDEO_ID = 'LGSX-I7E4V0';
+                const videoUrl = YOUTUBE_VIDEO_ID !== 'YOUR_VIDEO_ID' 
+                    ? `https://www.youtube.com/embed/${YOUTUBE_VIDEO_ID}`
+                    : null;
+
+                return (
+                    <div className="min-h-screen p-4 py-8 bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+                        <div className="max-w-4xl mx-auto">
+                            <div className="bg-white rounded-3xl shadow-2xl overflow-hidden fade-in">
+                                {/* Header */}
+                                <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 p-6 md:p-8 text-white">
+                                    <div className="flex items-center gap-3 mb-3">
+                                        <span className="text-3xl md:text-4xl">🎬</span>
+                                        <h1 className="text-2xl md:text-4xl font-bold">Demo Video - Quick Guide</h1>
+                                    </div>
+                                    <p className="text-base md:text-lg opacity-90">Learn how to approach this sprint effectively</p>
+                                </div>
+
+                                {/* Content */}
+                                <div className="p-6 md:p-10">
+                                    {/* Badge */}
+                                    <div className="inline-block bg-purple-100 text-purple-800 px-4 py-2 rounded-full text-sm font-bold mb-6">
+                                        📚 Understanding Purpose Only
+                                    </div>
+
+                                    {/* Video Container */}
+                                    <div className="mb-8">
+                                        <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4">
+                                            {sprintContent?.title}
+                                        </h2>
+                                        <p className="text-gray-700 mb-6 text-sm md:text-base">
+                                            {sprintContent?.objective}
+                                        </p>
+                                        
+                                        {/* Video Player */}
+                                        <div className="bg-gray-900 rounded-2xl overflow-hidden shadow-lg mb-6">
+                                            <div className="aspect-video bg-gray-900 flex items-center justify-center relative group">
+                                                {videoUrl ? (
+                                                    <iframe
+                                                        width="100%"
+                                                        height="100%"
+                                                        src={videoUrl}
+                                                        title="Sprint Demo Video"
+                                                        frameBorder="0"
+                                                        sandbox="allow-same-origin allow-scripts allow-popups allow-presentation"
+                                                        className="w-full h-full"
+                                                        style={{border: 'none'}}
+                                                    />
+                                                ) : (
+                                                    <div className="w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center">
+                                                        <div className="text-center px-6">
+                                                            <div className="text-6xl mb-4">🎥</div>
+                                                            <p className="text-white text-lg font-semibold mb-2">No Video Configured</p>
+                                                            <p className="text-gray-400 text-sm mb-4">To add your video:</p>
+                                                            <div className="bg-gray-800 rounded-lg p-4 text-left text-xs text-gray-300 font-mono max-w-sm">
+                                                                <div className="mb-2">1. Open test.html in a code editor</div>
+                                                                <div className="mb-2">2. Find: YOUTUBE_VIDEO_ID = 'YOUR_VIDEO_ID'</div>
+                                                                <div className="mb-2">3. Replace with your video ID</div>
+                                                                <div>Example: 'dQw4w9WgXcQ' (Rick Roll video)</div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* Video Info Cards */}
+                                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4 mb-6">
+                                            <div className="bg-blue-50 rounded-xl p-4 border-2 border-blue-200 text-center">
+                                                <div className="text-2xl md:text-3xl mb-2">⏱️</div>
+                                                <div className="text-xs md:text-sm font-bold text-gray-800">Max Duration</div>
+                                                <div className="text-base md:text-lg font-bold text-blue-600 mt-1">3-5 mins</div>
+                                            </div>
+                                            <div className="bg-green-50 rounded-xl p-4 border-2 border-green-200 text-center">
+                                                <div className="text-2xl md:text-3xl mb-2">💡</div>
+                                                <div className="text-xs md:text-sm font-bold text-gray-800">Learning</div>
+                                                <div className="text-base md:text-lg font-bold text-green-600 mt-1">Optional</div>
+                                            </div>
+                                            <div className="bg-purple-50 rounded-xl p-4 border-2 border-purple-200 text-center">
+                                                <div className="text-2xl md:text-3xl mb-2">🎯</div>
+                                                <div className="text-xs md:text-sm font-bold text-gray-800">Type</div>
+                                                <div className="text-base md:text-lg font-bold text-purple-600 mt-1">Demo</div>
+                                            </div>
+                                        </div>
+
+                                        {/* Description Box */}
+                                        <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-6 border-2 border-blue-200 mb-6">
+                                            <h3 className="font-bold text-gray-800 mb-3 text-lg flex items-center gap-2">
+                                                <span className="text-2xl">📝</span> About This Video
+                                            </h3>
+                                            <ul className="space-y-3 text-gray-700 text-sm md:text-base">
+                                                <li className="flex items-start gap-3">
+                                                    <span className="text-green-600 font-bold text-xl flex-shrink-0">✓</span>
+                                                    <span>This is a <span className="font-semibold">demo video for understanding purposes only</span></span>
+                                                </li>
+                                                <li className="flex items-start gap-3">
+                                                    <span className="text-green-600 font-bold text-xl flex-shrink-0">✓</span>
+                                                    <span>It will take only <span className="font-semibold">a few minutes at max</span> depending on your available time</span>
+                                                </li>
+                                                <li className="flex items-start gap-3">
+                                                    <span className="text-green-600 font-bold text-xl flex-shrink-0">✓</span>
+                                                    <span>You can <span className="font-semibold">skip this</span> and go directly to the sprint quiz if you prefer</span>
+                                                </li>
+                                                <li className="flex items-start gap-3">
+                                                    <span className="text-green-600 font-bold text-xl flex-shrink-0">✓</span>
+                                                    <span>Video helps clarify concepts before attempting the actual quiz</span>
+                                                </li>
+                                            </ul>
+                                        </div>
+
+                                        {/* Tip Box */}
+                                        <div className="bg-yellow-50 rounded-2xl p-6 border-2 border-yellow-200 mb-8">
+                                            <h3 className="font-bold text-gray-800 mb-2 text-lg flex items-center gap-2">
+                                                <span className="text-2xl">💡</span> Pro Tip
+                                            </h3>
+                                            <p className="text-gray-700 text-sm md:text-base">
+                                                Take mental notes while watching. This will help you tackle the quiz questions more confidently!
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Action Buttons */}
+                                    <div className="flex flex-col sm:flex-row gap-4">
+                                        <button
+                                            onClick={() => setScreen('dashboard')}
+                                            className="flex-1 bg-gray-200 text-gray-700 py-4 rounded-xl font-bold text-base md:text-lg hover:bg-gray-300 transition-all"
+                                        >
+                                            ← Back to Dashboard
+                                        </button>
+                                        <button
+                                            onClick={() => {
+                                                setTimerActive(true);
+                                                setScreen('sprint');
+                                            }}
+                                            className="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-4 rounded-xl font-bold text-base md:text-lg hover:shadow-2xl transform hover:scale-[1.02] transition-all"
+                                        >
+                                            Start Sprint Quiz →
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            });
+
+            // Loading Screen
+            const LoadingScreen = () => (
+                <div className="min-h-screen flex items-center justify-center bg-gray-900">
+                    <div className="text-center">
+                        <div className="pulse-animation mb-6">
+                            <div className="text-7xl">🤖</div>
+                        </div>
+                        <h2 className="text-3xl font-bold text-white mb-3">AI Processing...</h2>
+                        <p className="text-gray-300 text-lg mb-6">{loadingMessage}</p>
+                        <div className="w-80 bg-gray-700 rounded-full h-3 mx-auto">
+                            <div className="bg-gradient-to-r from-blue-500 to-purple-500 h-3 rounded-full progress-bar" style={{ width: '70%' }}></div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            // Main Render
+            return (
+                <>
+                    {isLoading && <LoadingScreen />}
+                    {!isLoading && (
+                        <>
+                            {!apiKeyConfigured && <ApiKeySetupScreen />}
+                            {apiKeyConfigured && screen === 'welcome' && <WelcomeScreen />}
+                            {apiKeyConfigured && screen === 'profile' && <ProfileScreen userProfile={userProfile} setUserProfile={setUserProfile} setScreen={setScreen} />}
+                            {apiKeyConfigured && screen === 'diagnostic' && <DiagnosticScreen />}
+                            {apiKeyConfigured && screen === 'tierReveal' && <TierRevealScreen />}
+                            {apiKeyConfigured && screen === 'dashboard' && <DashboardScreen />}
+                            {screen === 'demoVideo' && <DemoVideoScreen key="demoVideo" />}
+                            {screen === 'sprint' && <SprintScreen />}
+                        </>
+                    )}
+                </>
+            );
+        }
+
+        ReactDOM.render(<LeapScholarApp />, document.getElementById('root'));
+    </script>
+</body>
+</html>
